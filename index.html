@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Quiz Duel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,900;1,900&family=Poppins:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- BODY START -->
+<div class="stage" aria-hidden="true">
+  <i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><i class="beam b4"></i>
+  <div class="floor"></div>
+  <div id="particles"></div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<button id="soundToggle" class="icon-btn" type="button"></button>
+
+<main id="app">
+
+  <!-- MAIN MENU -->
+  <section class="screen active" id="screen-menu">
+    <div class="menu">
+      <div class="marquee">
+        <div class="bulbs" aria-hidden="true"></div>
+        <p class="live"><span></span> The two-player TV quiz show</p>
+        <h1 class="logo"><span class="l1">SMART QUIZ</span><span class="l2">DUEL</span></h1>
+      </div>
+      <p class="tagline">Think Fast. Answer Smart. Become the Champion!</p>
+      <nav class="menu-buttons">
+        <button class="btn btn-gold btn-xl" data-action="play" type="button">▶ Play Game</button>
+        <button class="btn" data-go="howto" type="button">How to Play</button>
+        <button class="btn" data-go="board" type="button">Leaderboard / Match History</button>
+        <button class="btn" data-go="settings" type="button">Settings</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section class="screen" id="screen-howto">
+    <div class="panel">
+      <h2>How to Play</h2>
+      <ol class="rules">
+        <li><b>Register two players.</b> Enter a name, then pick an avatar and a color.</li>
+        <li><b>Pick the battleground.</b> Choose one category and a difficulty level.</li>
+        <li><b>Take turns.</b> Player 1 answers the first question, Player 2 the next, and so on. Pass the device when the turn card appears.</li>
+        <li><b>Beat the clock.</b> Tap an answer, or press <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd>. Your first choice is final.</li>
+        <li><b>Win the crown.</b> The highest score after the last question wins. Equal scores end in a draw.</li>
+      </ol>
+      <div class="score-table">
+        <div><strong class="good">+100</strong><span>Correct answer</span></div>
+        <div><strong class="gold">up to +50</strong><span>Speed bonus: 50 × the share of time left</span></div>
+        <div><strong class="bad">0</strong><span>Wrong answer or time out</span></div>
+      </div>
+      <button class="btn btn-gold" data-go="menu" type="button">Back to Main Menu</button>
+    </div>
+  </section>
+
+  <!-- SETUP: 3 STEPS -->
+  <section class="screen" id="screen-players">
+    <form class="panel wide" id="playersForm" autocomplete="off" novalidate>
+      <p class="step">Step 1 of 3</p>
+      <h2>Meet the Contestants</h2>
+      <div class="register" id="register"></div>
+      <p class="error" id="playerError" role="alert"></p>
+      <div class="row">
+        <button class="btn" data-go="menu" type="button">Back</button>
+        <button class="btn btn-gold" type="submit">Next: Category</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="screen" id="screen-category">
+    <div class="panel wide">
+      <p class="step">Step 2 of 3</p>
+      <h2>Choose a Category</h2>
+      <div class="cat-grid" id="categories"></div>
+      <div class="row">
+        <button class="btn" data-go="players" type="button">Back</button>
+        <button class="btn btn-gold" id="toDifficulty" data-go="difficulty" type="button">Next: Difficulty</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-difficulty">
+    <div class="panel wide">
+      <p class="step">Step 3 of 3</p>
+      <h2>Choose a Difficulty</h2>
+      <div class="diff-grid" id="difficulties"></div>
+      <p class="summary" id="matchSummary"></p>
+      <div class="row">
+        <button class="btn" data-go="category" type="button">Back</button>
+        <button class="btn btn-gold btn-xl" id="startDuel" type="button">Start the Duel!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="screen-game">
+    <div class="game">
+      <header class="game-top">
+        <button class="mini-btn" id="pauseBtn" type="button">❚❚ Pause</button>
+        <p id="matchInfo"></p>
+        <p id="qCounter"></p>
+      </header>
+
+      <div class="scoreboard">
+        <article class="podium" id="podium0"></article>
+        <div class="timer" id="timer" role="timer">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ticks" cx="60" cy="60" r="56"/>
+            <circle class="track" cx="60" cy="60" r="46"/>
+            <circle class="fill" id="timerRing" cx="60" cy="60" r="46" pathLength="100"/>
+          </svg>
+          <div><strong id="timerNum">15</strong><span>sec</span></div>
+        </div>
+        <article class="podium right" id="podium1"></article>
+      </div>
+
+      <div class="progress" id="progress" aria-label="Match progress"></div>
+      <p class="turn-banner" id="turnBanner" aria-live="polite"></p>
+
+      <div class="question-card" id="questionCard">
+        <p class="q-tag" id="qTag"></p>
+        <h2 id="questionText"></h2>
+      </div>
+      <div class="answers" id="answers"></div>
+
+      <div class="feedback" id="feedback" aria-live="assertive">
+        <div class="fb-text"><strong id="fbTitle"></strong><span id="fbDetail"></span></div>
+        <button class="btn btn-gold" id="nextBtn" type="button">Next</button>
+        <i id="autoBar"></i>
+      </div>
+    </div>
+
+    <div class="overlay" id="turnOverlay" hidden>
+      <div class="turn-card">
+        <div class="avatar big" id="turnAvatar"></div>
+        <p id="turnRound"></p>
+        <h2 id="turnName"></h2>
+        <p>Take the device. Your timer starts after the countdown.</p>
+        <strong class="count" id="turnCount">3</strong>
+        <button class="btn btn-gold" id="readyBtn" type="button">I’m ready!</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay" hidden>
+      <div class="turn-card">
+        <h2>Game Paused</h2>
+        <p>The clock is stopped and the question is hidden.</p>
+        <button class="btn btn-gold" id="resumeBtn" type="button">Resume</button>
+        <button class="btn" id="quitBtn" type="button">Quit to Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WINNER -->
+  <section class="screen" id="screen-result">
+    <div class="result" id="result">
+      <p class="live"><span></span> Grand Finale</p>
+      <div class="champion" id="champion"></div>
+      <div class="finalists" id="finalists"></div>
+      <div class="match-stats" id="matchStats"></div>
+      <details class="review"><summary>Review all questions and answers</summary><ol id="review"></ol></details>
+      <div class="row center">
+        <button class="btn btn-gold btn-xl" id="againBtn" type="button">↻ Play Again</button>
+        <button class="btn" data-go="menu" type="button">Back to Main Menu</button>
+      </div>
+    </div>
+    <div class="overlay" id="drumOverlay" hidden>
+      <div class="turn-card"><h2>And the champion is…</h2><div class="dots"><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section class="screen" id="screen-board">
+    <div class="panel wide">
+      <h2>Hall of Fame</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="leaders">Leaderboard</button>
+        <button type="button" role="tab" data-tab="history">Match History</button>
+      </div>
+      <div id="boardContent"></div>
+      <div class="row">
+        <button class="btn" data-go="menu" type="button">Back to Main Menu</button>
+        <button class="btn btn-danger" id="clearHistory" type="button">Clear History</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="screen-settings">
+    <div class="panel">
+      <h2>Settings</h2>
+      <label class="setting" for="setSound"><span>Sound effects</span><input type="checkbox" id="setSound" class="switch"></label>
+      <label class="setting" for="setVolume"><span>Volume</span><input type="range" id="setVolume" min="0" max="100" step="5"></label>
+      <label class="setting" for="setTimer"><span>Time per question</span>
+        <select id="setTimer"><option value="10">10 seconds</option><option value="15">15 seconds (default)</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></label>
+      <label class="setting" for="setLength"><span>Questions per match</span>
+        <select id="setLength"><option value="16">16 – 8 turns each</option><option value="10">10 – quick duel, 5 turns each</option></select></label>
+      <p class="hint">Settings are saved automatically on this device.</p>
+      <div class="row">
+        <button class="btn btn-gold" data-go="menu" type="button">Back to Main Menu</button>
+        <button class="btn" id="testSound" type="button">Test Sound</button>
+      </div>
+    </div>
+  </section>
+</main>
+<!-- BODY END -->
+<script src="js/questions.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
